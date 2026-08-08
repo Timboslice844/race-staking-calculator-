@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Race Staking Calculator V2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:680px;margin:auto;padding:18px 16px 35px}
+h1{font-size:27px;margin:4px 0}.sub{color:#6b7280;margin-bottom:16px}
+.card{background:#fff;border-radius:17px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+label{font-weight:700;display:block;margin:8px 0 6px}
+input{width:100%;padding:14px;border:1px solid #cfd4dc;border-radius:11px;font-size:20px;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.calc{width:100%;margin-top:14px;padding:15px;border:0;border-radius:11px;font-size:18px;font-weight:800;background:#111827;color:#fff}
+.result{text-align:center}.result small{color:#6b7280;font-weight:600}.stake{font-size:43px;font-weight:900;margin:2px 0 7px}
+.rows{margin-top:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+button{font:inherit;cursor:pointer}.win,.loss,.reset{border:0;border-radius:11px;padding:14px;font-weight:800}
+.win{background:#d1fae5}.loss{background:#fee2e2}.reset{width:100%;margin-top:10px;background:#e5e7eb}
+.message{padding:12px;border-radius:11px;margin-top:12px;background:#eff6ff;color:#1e3a8a;font-size:14px}
+.warning{background:#fff7ed;color:#9a3412}.stop{background:#dcfce7;color:#166534;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #eee}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.stake{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🐕 Race Staking Calculator V2</h1>
+<div class="sub">Meeting target & recovery calculator</div>
+
+<div class="card">
+  <div class="grid">
+    <div>
+      <label>Profit target ($)</label>
+      <input id="target" inputmode="decimal" type="number" min="0.01" step="0.01" value="100">
+    </div>
+    <div>
+      <label>Race number</label>
+      <input id="race" inputmode="numeric" type="number" min="1" step="1" value="1">
+    </div>
+  </div>
+  <label>Current decimal odds</label>
+  <input id="odds" inputmode="decimal" type="number" min="1.01" step="0.01" placeholder="e.g. 8.00">
+  <button class="calc" type="button" onclick="calculate()">CALCULATE STAKE</button>
+</div>
+
+<div class="card result">
+  <small>RECOMMENDED STAKE</small>
+  <div class="stake" id="stake">$0.00</div>
+  <div class="message" id="message">Enter your target and current odds, then tap Calculate Stake.</div>
+  <div class="rows">
+    <div class="row"><span>Previous losses</span><strong id="losses">$0.00</strong></div>
+    <div class="row"><span>Total staked</span><strong id="total">$0.00</strong></div>
+    <div class="row"><span>Net profit if this wins</span><strong id="net">$0.00</strong></div>
+    <div class="row"><span>Total outlay if this loses</span><strong id="outlay">$0.00</strong></div>
+  </div>
+  <div class="actions">
+    <button class="win" type="button" onclick="recordWin()">WIN</button>
+    <button class="loss" type="button" onclick="recordLoss()">LOSS</button>
+  </div>
+  <button class="reset" type="button" onclick="resetMeeting()">RESET MEETING</button>
+</div>
+
+<div class="card">
+<h3>Meeting history</h3>
+<div id="history">No races recorded yet.</div>
+</div>
+
+<div class="card">
+<div class="message warning"><strong>Important:</strong> This is a mathematical staking calculator, not a prediction system. Recovery staking can cause stakes and total losses to increase rapidly after consecutive losses.</div>
+</div>
+</div>
+
+<script>
+let previousLosses=0,totalStaked=0,history=[],lastStake=0;
+
+function money(n){return "$"+Number(n).toFixed(2);}
+function val(id){return parseFloat(document.getElementById(id).value);}
+function calculate(){
+  const target=val("target"), odds=val("odds");
+  const stakeEl=document.getElementById("stake"), msg=document.getElementById("message");
+  if(!target||target<=0||!odds||odds<=1){
+    stakeEl.textContent="$0.00"; lastStake=0;
+    msg.className="message warning"; msg.textContent="Please enter a profit target and odds greater than 1.00.";
+    updateRows(); return;
+  }
+  // Round UP to the nearest cent so the calculated wager meets/exceeds the target mathematically.
+  lastStake=Math.ceil(((target+previousLosses)/(odds-1))*100)/100;
+  const net=lastStake*(odds-1)-previousLosses;
+  stakeEl.textContent=money(lastStake);
+  msg.className="message";
+  msg.textContent=`(${money(target)} target + ${money(previousLosses)} previous losses) ÷ (${odds.toFixed(2)} − 1)`;
+  document.getElementById("net").textContent=money(net);
+  document.getElementById("outlay").textContent=money(totalStaked+lastStake);
+  updateRows();
+}
+function updateRows(){
+ document.getElementById("losses").textContent=money(previousLosses);
+ document.getElementById("total").textContent=money(totalStaked);
+ if(lastStake) document.getElementById("outlay").textContent=money(totalStaked+lastStake);
+}
+function recordLoss(){
+ const odds=val("odds"), target=val("target");
+ if(!lastStake) calculate();
+ if(!lastStake||!odds||!target)return;
+ const race=parseInt(document.getElementById("race").value)||1;
+ previousLosses += lastStake; totalStaked += lastStake;
+ history.push({race,odds,stake:lastStake,result:"Loss",running:previousLosses});
+ document.getElementById("race").value=race+1;
+ document.getElementById("odds").value="";
+ lastStake=0; render(); document.getElementById("stake").textContent="$0.00";
+ document.getElementById("message").className="message";
+ document.getElementById("message").textContent="Loss recorded. Enter the next race's odds and calculate the next stake.";
+ updateRows();
+}
+function recordWin(){
+ const odds=val("odds"), target=val("target");
+ if(!lastStake) calculate();
+ if(!lastStake||!odds||!target)return;
+ const race=parseInt(document.getElementById("race").value)||1;
+ const net=lastStake*(odds-1)-previousLosses;
+ totalStaked += lastStake;
+ history.push({race,odds,stake:lastStake,result:"Win",running:net});
+ const reached=net>=target;
+ previousLosses=0; lastStake=0;
+ render();
+ if(reached){
+   document.getElementById("stake").textContent="$0.00";
+   document.getElementById("message").className="message stop";
+   document.getElementById("message").textContent="🎯 Target reached. No further wager is required for this meeting.";
+ }else{
+   document.getElementById("stake").textContent="$0.00";
+   document.getElementById("message").className="message";
+   document.getElementById("message").textContent="Win recorded. Enter the next race's odds if you want to continue.";
+ }
+ updateRows();
+}
+function render(){
+ if(!history.length){document.getElementById("history").textContent="No races recorded yet.";return;}
+ document.getElementById("history").innerHTML='<table><tr><th>Race</th><th>Odds</th><th>Stake</th><th>Result</th><th>Running</th></tr>'+
+ history.map(h=>`<tr><td>${h.race}</td><td>${h.odds.toFixed(2)}</td><td>${money(h.stake)}</td><td>${h.result}</td><td>${money(h.running)}</td></tr>`).join("")+'</table>';
+}
+function resetMeeting(){
+ previousLosses=0;totalStaked=0;history=[];lastStake=0;
+ document.getElementById("race").value=1;document.getElementById("odds").value="";
+ document.getElementById("stake").textContent="$0.00";
+ document.getElementById("message").className="message";
+ document.getElementById("message").textContent="Enter your target and current odds, then tap Calculate Stake.";
+ render();updateRows();
+}
+updateRows();
+</script>
+</body>
+</html>
