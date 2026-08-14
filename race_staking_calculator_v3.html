@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Race Staking Calculator V3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:760px;margin:auto;padding:18px 16px 40px}h1{font-size:27px;margin:4px 0}.sub{color:#6b7280;margin-bottom:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.tab{border:0;border-radius:12px;padding:12px;font-weight:800;background:#e5e7eb}.tab.active{background:#111827;color:#fff}
+.panel{display:none}.panel.active{display:block}.card{background:#fff;border-radius:17px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+label{font-weight:700;display:block;margin:8px 0 6px}input{width:100%;padding:13px;border:1px solid #cfd4dc;border-radius:11px;font-size:18px;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;cursor:pointer}.calc,.primary{width:100%;margin-top:14px;padding:14px;border:0;border-radius:11px;font-size:17px;font-weight:800;background:#111827;color:#fff}.secondary{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#e5e7eb}.danger{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#fee2e2}
+.result{text-align:center}.result small{color:#6b7280;font-weight:600}.stake{font-size:43px;font-weight:900;margin:2px 0 7px}.rows{margin-top:12px}.row{display:flex;justify-content:space-between;gap:15px;padding:9px 0;border-bottom:1px solid #eee}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.win,.loss,.reset{border:0;border-radius:11px;padding:14px;font-weight:800}.win{background:#d1fae5}.loss{background:#fee2e2}.reset{width:100%;margin-top:10px;background:#e5e7eb}
+.message{padding:12px;border-radius:11px;margin-top:12px;background:#eff6ff;color:#1e3a8a;font-size:14px}.warning{background:#fff7ed;color:#9a3412}.stop{background:#dcfce7;color:#166534;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #eee}.tablewrap{overflow-x:auto}.race-row{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:end;margin:7px 0}.race-label{font-weight:800;padding:12px 0}.mini{font-size:12px;color:#6b7280}.summarygrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.metric{background:#f9fafb;border-radius:12px;padding:12px}.metric span{display:block;color:#6b7280;font-size:12px;font-weight:700}.metric strong{display:block;font-size:21px;margin-top:3px}.exposure{font-size:36px;font-weight:900}.saved-card{border:1px solid #e5e7eb;border-radius:14px;padding:13px;margin:10px 0}.saved-top{display:flex;justify-content:space-between;gap:8px;align-items:start}.saved-name{font-weight:900;font-size:18px}.saved-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rank{font-size:12px;font-weight:800;background:#f3f4f6;padding:5px 8px;border-radius:999px}.muted{color:#6b7280}.green{color:#166534}.amber{color:#9a3412}.red{color:#991b1b}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.stake{font-size:38px}.race-row{grid-template-columns:54px 1fr 1fr}.summarygrid{grid-template-columns:1fr 1fr}th,td{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🐕 Race Staking Calculator V3</h1>
+<div class="sub">Live recovery calculator + meeting exposure planner</div>
+<div class="tabs"><button class="tab active" onclick="showTab('live',this)">LIVE CALCULATOR</button><button class="tab" onclick="showTab('planner',this)">VENUE PLANNER</button></div>
+
+<section id="live" class="panel active">
+<div class="card">
+  <div class="grid"><div><label>Profit target ($)</label><input id="target" inputmode="decimal" type="number" min="0.01" step="0.01" value="100"></div><div><label>Race number</label><input id="race" inputmode="numeric" type="number" min="1" step="1" value="1"></div></div>
+  <label>Current decimal odds</label><input id="odds" inputmode="decimal" type="number" min="1.01" step="0.01" placeholder="e.g. 8.00">
+  <button class="calc" type="button" onclick="calculate()">CALCULATE STAKE</button>
+</div>
+<div class="card result"><small>RECOMMENDED STAKE</small><div class="stake" id="stake">$0.00</div><div class="message" id="message">Enter your target and current odds, then tap Calculate Stake.</div><div class="rows"><div class="row"><span>Previous losses</span><strong id="losses">$0.00</strong></div><div class="row"><span>Total staked</span><strong id="total">$0.00</strong></div><div class="row"><span>Net profit if this wins</span><strong id="net">$0.00</strong></div><div class="row"><span>Total outlay if this loses</span><strong id="outlay">$0.00</strong></div></div><div class="actions"><button class="win" onclick="recordWin()">WIN</button><button class="loss" onclick="recordLoss()">LOSS</button></div><button class="reset" onclick="resetMeeting()">RESET MEETING</button></div>
+<div class="card"><h3>Meeting history</h3><div id="history">No races recorded yet.</div></div>
+</section>
+
+<section id="planner" class="panel">
+<div class="card">
+<h2 style="margin-top:0">Venue exposure planner</h2>
+<div class="grid"><div><label>Venue name</label><input id="venueName" type="text" placeholder="e.g. Ballarat"></div><div><label>Profit target ($)</label><input id="planTarget" inputmode="decimal" type="number" min="0.01" step="0.01" value="100" oninput="recalcPlan()"></div></div>
+<label>Meeting date</label><input id="meetingDate" type="date">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><strong>Box #1 SP odds by race</strong><button class="secondary" onclick="addRace()">+ ADD RACE</button></div>
+<div id="raceInputs"></div>
+<button class="primary" onclick="saveMeeting()">SAVE / UPDATE MEETING</button>
+<input id="editingId" type="hidden">
+</div>
+<div class="card">
+<div class="muted" style="font-weight:700">IF BOX #1 LOSES EVERY ENTERED RACE</div><div class="exposure" id="planExposure">$0.00</div>
+<div class="summarygrid"><div class="metric"><span>RACES ENTERED</span><strong id="planRaces">0</strong></div><div class="metric"><span>LARGEST STAKE</span><strong id="planMaxStake">$0.00</strong></div><div class="metric"><span>AVERAGE SP</span><strong id="planAvgOdds">—</strong></div><div class="metric"><span>FINAL RACE STAKE</span><strong id="planFinalStake">$0.00</strong></div></div>
+<div class="message warning">This is a worst-case exposure simulation using the recovery formula and the SP odds you enter. It assumes every previous race loses.</div>
+</div>
+<div class="card"><h3>Race-by-race exposure</h3><div id="planBreakdown" class="tablewrap">Enter SP odds above to calculate the running cost.</div></div>
+<div class="card"><h3>Saved meetings — lowest exposure first</h3><div class="muted" style="font-size:13px">Saved on this device, so you can compare venues for the same day.</div><div id="savedMeetings"></div></div>
+</section>
+
+<div class="card"><div class="message warning"><strong>Important:</strong> This calculator performs staking maths only. It does not predict winners or guarantee profitability. Recovery staking can create rapidly increasing stakes and losses.</div></div>
+</div>
+<script>
+let previousLosses=0,totalStaked=0,history=[],lastStake=0;
+const $=id=>document.getElementById(id); const money=n=>"$"+Number(n||0).toFixed(2); const val=id=>parseFloat($(id).value);
+function showTab(id,btn){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');btn.classList.add('active');}
+function calculate(){const target=val('target'),odds=val('odds'),msg=$('message');if(!target||target<=0||!odds||odds<=1){$('stake').textContent='$0.00';lastStake=0;msg.className='message warning';msg.textContent='Please enter a profit target and odds greater than 1.00.';updateRows();return;}lastStake=Math.ceil(((target+previousLosses)/(odds-1))*100)/100;const net=lastStake*(odds-1)-previousLosses;$('stake').textContent=money(lastStake);msg.className='message';msg.textContent=`(${money(target)} target + ${money(previousLosses)} previous losses) ÷ (${odds.toFixed(2)} − 1)`;$('net').textContent=money(net);$('outlay').textContent=money(totalStaked+lastStake);updateRows();}
+function updateRows(){$('losses').textContent=money(previousLosses);$('total').textContent=money(totalStaked);if(lastStake)$('outlay').textContent=money(totalStaked+lastStake);}
+function recordLoss(){const odds=val('odds'),target=val('target');if(!lastStake)calculate();if(!lastStake||!odds||!target)return;const race=parseInt($('race').value)||1;previousLosses+=lastStake;totalStaked+=lastStake;history.push({race,odds,stake:lastStake,result:'Loss',running:previousLosses});$('race').value=race+1;$('odds').value='';lastStake=0;render();$('stake').textContent='$0.00';$('message').className='message';$('message').textContent="Loss recorded. Enter the next race's odds and calculate the next stake.";updateRows();}
+function recordWin(){const odds=val('odds'),target=val('target');if(!lastStake)calculate();if(!lastStake||!odds||!target)return;const race=parseInt($('race').value)||1;const net=lastStake*(odds-1)-previousLosses;totalStaked+=lastStake;history.push({race,odds,stake:lastStake,result:'Win',running:net});const reached=net>=target;previousLosses=0;lastStake=0;render();$('stake').textContent='$0.00';$('message').className=reached?'message stop':'message';$('message').textContent=reached?'🎯 Target reached. No further wager is required for this meeting.':"Win recorded. Enter the next race's odds if you want to continue.";updateRows();}
+function render(){if(!history.length){$('history').textContent='No races recorded yet.';return;}$('history').innerHTML='<div class="tablewrap"><table><tr><th>Race</th><th>Odds</th><th>Stake</th><th>Result</th><th>Running</th></tr>'+history.map(h=>`<tr><td>${h.race}</td><td>${h.odds.toFixed(2)}</td><td>${money(h.stake)}</td><td>${h.result}</td><td>${money(h.running)}</td></tr>`).join('')+'</table></div>';}
+function resetMeeting(){previousLosses=0;totalStaked=0;history=[];lastStake=0;$('race').value=1;$('odds').value='';$('stake').textContent='$0.00';$('net').textContent='$0.00';$('outlay').textContent='$0.00';$('message').className='message';$('message').textContent='Enter your target and current odds, then tap Calculate Stake.';render();updateRows();}
+
+let raceCount=12;
+function todayLocal(){const d=new Date(),off=d.getTimezoneOffset();return new Date(d.getTime()-off*60000).toISOString().slice(0,10)}
+function renderRaceInputs(values=[]){$('raceInputs').innerHTML='';for(let i=1;i<=raceCount;i++){const row=document.createElement('div');row.className='race-row';row.innerHTML=`<div class="race-label">R${i}</div><div><div class="mini">SP odds</div><input class="planOdds" data-race="${i}" inputmode="decimal" type="number" min="1.01" step="0.01" placeholder="e.g. 5.50" value="${values[i-1]??''}" oninput="recalcPlan()"></div><div><div class="mini">Stake if reached</div><input id="simStake${i}" tabindex="-1" readonly value="$0.00"></div>`;$('raceInputs').appendChild(row);}recalcPlan();}
+function addRace(){raceCount++;renderRaceInputs([...document.querySelectorAll('.planOdds')].map(x=>x.value));}
+function getSimulation(){const target=val('planTarget')||0;const odds=[...document.querySelectorAll('.planOdds')].map(x=>parseFloat(x.value));let losses=0,total=0,maxStake=0,finalStake=0,validOdds=[],rows=[];odds.forEach((o,idx)=>{if(!o||o<=1)return;const stake=Math.ceil(((target+losses)/(o-1))*100)/100;losses+=stake;total+=stake;maxStake=Math.max(maxStake,stake);finalStake=stake;validOdds.push(o);rows.push({race:idx+1,odds:o,stake,running:total});});return{target,odds,total,maxStake,finalStake,validOdds,rows};}
+function recalcPlan(){const s=getSimulation();document.querySelectorAll('[id^="simStake"]').forEach(x=>x.value='$0.00');s.rows.forEach(r=>{const el=$('simStake'+r.race);if(el)el.value=money(r.stake)});$('planExposure').textContent=money(s.total);$('planRaces').textContent=s.rows.length;$('planMaxStake').textContent=money(s.maxStake);$('planFinalStake').textContent=money(s.finalStake);$('planAvgOdds').textContent=s.validOdds.length?(s.validOdds.reduce((a,b)=>a+b,0)/s.validOdds.length).toFixed(2):'—';$('planBreakdown').innerHTML=s.rows.length?'<table><tr><th>Race</th><th>SP</th><th>Stake</th><th>Running loss</th></tr>'+s.rows.map(r=>`<tr><td>${r.race}</td><td>${r.odds.toFixed(2)}</td><td>${money(r.stake)}</td><td><strong>${money(r.running)}</strong></td></tr>`).join('')+'</table>':'Enter SP odds above to calculate the running cost.';}
+function loadMeetings(){try{return JSON.parse(localStorage.getItem('greyhoundVenuePlansV3')||'[]')}catch(e){return[]}}
+function storeMeetings(m){localStorage.setItem('greyhoundVenuePlansV3',JSON.stringify(m));}
+function saveMeeting(){const name=$('venueName').value.trim(),date=$('meetingDate').value,target=val('planTarget'),sim=getSimulation();if(!name){alert('Enter a venue name first.');return}if(!target||target<=0){alert('Enter a valid profit target.');return}if(!sim.rows.length){alert('Enter at least one SP price.');return}let meetings=loadMeetings(),id=$('editingId').value||String(Date.now());const item={id,name,date,target,odds:sim.odds,total:sim.total,maxStake:sim.maxStake,avgOdds:sim.validOdds.reduce((a,b)=>a+b,0)/sim.validOdds.length,races:sim.rows.length,updated:new Date().toISOString()};const ix=meetings.findIndex(x=>x.id===id);if(ix>=0)meetings[ix]=item;else meetings.push(item);storeMeetings(meetings);$('editingId').value=id;renderSaved();}
+function renderSaved(){let m=loadMeetings().sort((a,b)=>a.total-b.total);if(!m.length){$('savedMeetings').innerHTML='<div class="message">No meetings saved yet.</div>';return}$('savedMeetings').innerHTML=m.map((x,i)=>`<div class="saved-card"><div class="saved-top"><div><div class="saved-name">${escapeHtml(x.name)}</div><div class="muted">${x.date||'No date'} · ${x.races} races entered · target ${money(x.target)}</div></div><span class="rank">#${i+1} exposure</span></div><div class="row"><span>Worst-case outlay</span><strong>${money(x.total)}</strong></div><div class="row"><span>Largest single stake</span><strong>${money(x.maxStake)}</strong></div><div class="row"><span>Average SP</span><strong>${Number(x.avgOdds).toFixed(2)}</strong></div><div class="saved-actions"><button class="secondary" onclick="editMeeting('${x.id}')">EDIT</button><button class="danger" onclick="deleteMeeting('${x.id}')">DELETE</button></div></div>`).join('');}
+function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+function editMeeting(id){const x=loadMeetings().find(x=>x.id===id);if(!x)return;$('venueName').value=x.name;$('meetingDate').value=x.date||todayLocal();$('planTarget').value=x.target;$('editingId').value=x.id;raceCount=Math.max(12,x.odds.length);renderRaceInputs(x.odds);window.scrollTo({top:0,behavior:'smooth'});}
+function deleteMeeting(id){if(!confirm('Delete this saved meeting?'))return;storeMeetings(loadMeetings().filter(x=>x.id!==id));if($('editingId').value===id)$('editingId').value='';renderSaved();}
+$('meetingDate').value=todayLocal();renderRaceInputs();renderSaved();updateRows();
+</script>
+</body>
+</html>
