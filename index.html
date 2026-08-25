@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Race Staking Calculator V3</title>
+<title>Race Staking Calculator V4</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .wrap{max-width:760px;margin:auto;padding:18px 16px 40px}h1{font-size:27px;margin:4px 0}.sub{color:#6b7280;margin-bottom:14px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.tab{border:0;border-radius:12px;padding:12px;font-weight:800;background:#e5e7eb}.tab.active{background:#111827;color:#fff}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}.tab{border:0;border-radius:12px;padding:12px;font-weight:800;background:#e5e7eb}.tab.active{background:#111827;color:#fff}
 .panel{display:none}.panel.active{display:block}.card{background:#fff;border-radius:17px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 label{font-weight:700;display:block;margin:8px 0 6px}input{width:100%;padding:13px;border:1px solid #cfd4dc;border-radius:11px;font-size:18px;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 button{font:inherit;cursor:pointer}.calc,.primary{width:100%;margin-top:14px;padding:14px;border:0;border-radius:11px;font-size:17px;font-weight:800;background:#111827;color:#fff}.secondary{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#e5e7eb}.danger{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#fee2e2}
@@ -17,13 +17,24 @@ button{font:inherit;cursor:pointer}.calc,.primary{width:100%;margin-top:14px;pad
 .message{padding:12px;border-radius:11px;margin-top:12px;background:#eff6ff;color:#1e3a8a;font-size:14px}.warning{background:#fff7ed;color:#9a3412}.stop{background:#dcfce7;color:#166534;font-weight:800}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 5px;border-bottom:1px solid #eee}.tablewrap{overflow-x:auto}.race-row{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:end;margin:7px 0}.race-label{font-weight:800;padding:12px 0}.mini{font-size:12px;color:#6b7280}.summarygrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.metric{background:#f9fafb;border-radius:12px;padding:12px}.metric span{display:block;color:#6b7280;font-size:12px;font-weight:700}.metric strong{display:block;font-size:21px;margin-top:3px}.exposure{font-size:36px;font-weight:900}.saved-card{border:1px solid #e5e7eb;border-radius:14px;padding:13px;margin:10px 0}.saved-top{display:flex;justify-content:space-between;gap:8px;align-items:start}.saved-name{font-weight:900;font-size:18px}.saved-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.rank{font-size:12px;font-weight:800;background:#f3f4f6;padding:5px 8px;border-radius:999px}.muted{color:#6b7280}.green{color:#166534}.amber{color:#9a3412}.red{color:#991b1b}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.stake{font-size:38px}.race-row{grid-template-columns:54px 1fr 1fr}.summarygrid{grid-template-columns:1fr 1fr}th,td{white-space:nowrap}}
+
+.rank-controls{display:grid;grid-template-columns:1fr 170px;gap:10px;margin:12px 0}
+.rank-row{display:grid;grid-template-columns:42px 1fr 70px;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #eee}
+.rank-pos{font-weight:900;font-size:17px;text-align:center}
+.rank-venue{font-weight:850}.rank-meta{font-size:12px;color:#6b7280;margin-top:3px}
+.rank-pct{font-size:19px;font-weight:900;text-align:right}
+.badge{display:inline-block;border-radius:999px;padding:3px 7px;font-size:11px;font-weight:800;background:#f3f4f6;margin-left:5px}
+.badge.low{background:#fff7ed;color:#9a3412}.badge.med{background:#eff6ff;color:#1e3a8a}.badge.high{background:#dcfce7;color:#166534}
+select{width:100%;padding:13px;border:1px solid #cfd4dc;border-radius:11px;font-size:16px;background:#fff}
+@media(max-width:520px){.tabs{grid-template-columns:1fr}.rank-controls{grid-template-columns:1fr}.rank-row{grid-template-columns:36px 1fr 64px}}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>🐕 Race Staking Calculator V3</h1>
-<div class="sub">Live recovery calculator + meeting exposure planner</div>
-<div class="tabs"><button class="tab active" onclick="showTab('live',this)">LIVE CALCULATOR</button><button class="tab" onclick="showTab('planner',this)">VENUE PLANNER</button></div>
+<h1>🐕 Race Staking Calculator V4</h1>
+<div class="sub">Live recovery calculator + meeting exposure planner + venue rankings</div>
+<div class="tabs"><button class="tab active" onclick="showTab('live',this)">LIVE CALCULATOR</button><button class="tab" onclick="showTab('planner',this)">VENUE PLANNER</button><button class="tab" onclick="showTab('rankings',this)">VENUE RANKINGS</button></div>
 
 <section id="live" class="panel active">
 <div class="card">
@@ -54,10 +65,47 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <div class="card"><h3>Saved meetings — lowest exposure first</h3><div class="muted" style="font-size:13px">Saved on this device, so you can compare venues for the same day.</div><div id="savedMeetings"></div></div>
 </section>
 
+
+<section id="rankings" class="panel">
+<div class="card">
+<h2 style="margin-top:0">Box #1 venue rankings</h2>
+<div class="muted">Historical Box #1 win percentage from the track statistics you supplied, ranked highest to lowest.</div>
+<div class="rank-controls">
+<div><label>Search venue</label><input id="rankSearch" type="text" placeholder="e.g. Ballarat" oninput="renderVenueRankings()"></div>
+<div><label>State</label><select id="rankState" onchange="renderVenueRankings()"><option value="ALL">All states</option><option>VIC</option><option>NSW</option><option>QLD</option><option>SA</option><option>WA</option><option>TAS</option></select></div>
+</div>
+<div class="message warning"><strong>Sample-size note:</strong> A very high percentage from only a handful of Box #1 runs is much less reliable than a similar rate across thousands of runs. The app marks the confidence level beside each venue.</div>
+</div>
+<div class="card">
+<div id="venueRankingSummary" class="muted" style="margin-bottom:8px"></div>
+<div id="venueRankings"></div>
+</div>
+</section>
+
 <div class="card"><div class="message warning"><strong>Important:</strong> This calculator performs staking maths only. It does not predict winners or guarantee profitability. Recovery staking can create rapidly increasing stakes and losses.</div></div>
 </div>
 <script>
 let previousLosses=0,totalStaked=0,history=[],lastStake=0;
+
+const venueStats=[{"state":"VIC","venue":"Cranbourne","pct":29.2,"runs":24,"wins":7},{"state":"VIC","venue":"Sandown Park","pct":23.4,"runs":2604,"wins":609},{"state":"VIC","venue":"Horsham","pct":21.4,"runs":3094,"wins":661},{"state":"VIC","venue":"The Meadows","pct":19.6,"runs":2549,"wins":499},{"state":"VIC","venue":"Warrnambool","pct":18.6,"runs":4985,"wins":927},{"state":"VIC","venue":"Warragul","pct":17.9,"runs":6261,"wins":1122},{"state":"VIC","venue":"Traralgon","pct":17.6,"runs":3485,"wins":612},{"state":"VIC","venue":"Shepparton","pct":17.2,"runs":5804,"wins":1001},{"state":"VIC","venue":"Bendigo","pct":17.1,"runs":5586,"wins":955},{"state":"VIC","venue":"Sale","pct":16.8,"runs":3782,"wins":634},{"state":"VIC","venue":"Ballarat","pct":16.7,"runs":6454,"wins":1077},{"state":"VIC","venue":"Geelong","pct":15.5,"runs":5974,"wins":927},{"state":"NSW","venue":"Canberra","pct":100.0,"runs":1,"wins":1},{"state":"NSW","venue":"Kempsey","pct":25.8,"runs":62,"wins":16},{"state":"NSW","venue":"Coonamble","pct":24.3,"runs":268,"wins":65},{"state":"NSW","venue":"Broken Hill","pct":23.1,"runs":1155,"wins":267},{"state":"NSW","venue":"Dubbo","pct":21.7,"runs":2906,"wins":632},{"state":"NSW","venue":"Moree","pct":21.3,"runs":174,"wins":37},{"state":"NSW","venue":"Casino","pct":20.8,"runs":3825,"wins":794},{"state":"NSW","venue":"Wagga","pct":20.7,"runs":2577,"wins":534},{"state":"NSW","venue":"Nowra","pct":20.6,"runs":2697,"wins":555},{"state":"NSW","venue":"Richmond","pct":20.4,"runs":7366,"wins":1501},{"state":"NSW","venue":"Goulburn","pct":20.0,"runs":2698,"wins":540},{"state":"NSW","venue":"The Gardens","pct":20.0,"runs":5992,"wins":1199},{"state":"NSW","venue":"Dapto","pct":19.5,"runs":2041,"wins":398},{"state":"NSW","venue":"Wentworth Park","pct":19.4,"runs":4778,"wins":926},{"state":"NSW","venue":"Young","pct":19.3,"runs":145,"wins":28},{"state":"NSW","venue":"Maitland","pct":19.0,"runs":2334,"wins":443},{"state":"NSW","venue":"Bathurst","pct":18.8,"runs":448,"wins":84},{"state":"NSW","venue":"Bulli","pct":18.3,"runs":2416,"wins":442},{"state":"NSW","venue":"Muswellbrook","pct":17.8,"runs":900,"wins":160},{"state":"NSW","venue":"Temora","pct":17.7,"runs":2545,"wins":451},{"state":"NSW","venue":"Gunnedah","pct":17.4,"runs":3000,"wins":522},{"state":"NSW","venue":"Gosford","pct":17.3,"runs":2883,"wins":500},{"state":"NSW","venue":"Lismore","pct":16.7,"runs":78,"wins":13},{"state":"NSW","venue":"Grafton","pct":15.3,"runs":3684,"wins":562},{"state":"NSW","venue":"Richmond (RIS)","pct":14.8,"runs":2273,"wins":337},{"state":"QLD","venue":"Albion Park","pct":20.9,"runs":7288,"wins":1524},{"state":"QLD","venue":"Ipswich","pct":20.5,"runs":7208,"wins":1476},{"state":"QLD","venue":"Rockhampton","pct":20.2,"runs":3473,"wins":701},{"state":"QLD","venue":"Q2 Parklands","pct":19.8,"runs":1101,"wins":218},{"state":"QLD","venue":"Bundaberg","pct":19.1,"runs":914,"wins":175},{"state":"QLD","venue":"Q1 Lakeside","pct":15.8,"runs":3088,"wins":487},{"state":"QLD","venue":"Townsville","pct":15.7,"runs":4515,"wins":708},{"state":"QLD","venue":"Q Straight","pct":15.2,"runs":1323,"wins":201},{"state":"SA","venue":"Angle Park","pct":24.0,"runs":7630,"wins":1828},{"state":"SA","venue":"Mount Gambier","pct":23.8,"runs":5184,"wins":1233},{"state":"SA","venue":"Gawler","pct":22.7,"runs":4439,"wins":1009},{"state":"SA","venue":"Murray Bridge (MBR)","pct":17.6,"runs":2425,"wins":428},{"state":"SA","venue":"Murray Bridge (MBS)","pct":16.5,"runs":2287,"wins":378},{"state":"WA","venue":"Northam","pct":22.3,"runs":2023,"wins":451},{"state":"WA","venue":"Cannington","pct":21.6,"runs":7318,"wins":1583},{"state":"WA","venue":"Mandurah","pct":21.5,"runs":8302,"wins":1784},{"state":"TAS","venue":"Launceston","pct":21.1,"runs":2266,"wins":479},{"state":"TAS","venue":"Dport @ LCN","pct":18.4,"runs":1075,"wins":198},{"state":"TAS","venue":"Dport @ HOB","pct":18.4,"runs":991,"wins":182},{"state":"TAS","venue":"Devonport","pct":16.7,"runs":96,"wins":16},{"state":"TAS","venue":"Hobart","pct":16.0,"runs":2248,"wins":360}];
+function sampleLabel(runs){
+  if(runs<200)return{text:'LOW SAMPLE',cls:'low'};
+  if(runs<1000)return{text:'MEDIUM SAMPLE',cls:'med'};
+  return{text:'HIGH SAMPLE',cls:'high'};
+}
+function renderVenueRankings(){
+  const state=$('rankState')?$('rankState').value:'ALL';
+  const q=$('rankSearch')?$('rankSearch').value.trim().toLowerCase():'';
+  let rows=venueStats.filter(v=>(state==='ALL'||v.state===state)&&(!q||v.venue.toLowerCase().includes(q)));
+  rows.sort((a,b)=>b.pct-a.pct||b.runs-a.runs||a.venue.localeCompare(b.venue));
+  $('venueRankingSummary').textContent=`${rows.length} venue${rows.length===1?'':'s'} shown · highest Box #1 win rate first`;
+  $('venueRankings').innerHTML=rows.length?rows.map((v,i)=>{
+    const s=sampleLabel(v.runs);
+    const globalRank=[...venueStats].sort((a,b)=>b.pct-a.pct||b.runs-a.runs||a.venue.localeCompare(b.venue)).findIndex(x=>x.state===v.state&&x.venue===v.venue)+1;
+    return `<div class="rank-row"><div class="rank-pos">#${state==='ALL'&&!q?i+1:globalRank}</div><div><div class="rank-venue">${escapeHtml(v.venue)} <span class="badge">${v.state}</span><span class="badge ${s.cls}">${s.text}</span></div><div class="rank-meta">${v.wins.toLocaleString()} wins from ${v.runs.toLocaleString()} Box #1 runs</div></div><div class="rank-pct">${v.pct.toFixed(1)}%</div></div>`;
+  }).join(''):'<div class="message">No venues match that filter.</div>';
+}
+
 const $=id=>document.getElementById(id); const money=n=>"$"+Number(n||0).toFixed(2); const val=id=>parseFloat($(id).value);
 function showTab(id,btn){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');btn.classList.add('active');}
 function calculate(){const target=val('target'),odds=val('odds'),msg=$('message');if(!target||target<=0||!odds||odds<=1){$('stake').textContent='$0.00';lastStake=0;msg.className='message warning';msg.textContent='Please enter a profit target and odds greater than 1.00.';updateRows();return;}lastStake=Math.ceil(((target+previousLosses)/(odds-1))*100)/100;const net=lastStake*(odds-1)-previousLosses;$('stake').textContent=money(lastStake);msg.className='message';msg.textContent=`(${money(target)} target + ${money(previousLosses)} previous losses) ÷ (${odds.toFixed(2)} − 1)`;$('net').textContent=money(net);$('outlay').textContent=money(totalStaked+lastStake);updateRows();}
@@ -80,7 +128,7 @@ function renderSaved(){let m=loadMeetings().sort((a,b)=>a.total-b.total);if(!m.l
 function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
 function editMeeting(id){const x=loadMeetings().find(x=>x.id===id);if(!x)return;$('venueName').value=x.name;$('meetingDate').value=x.date||todayLocal();$('planTarget').value=x.target;$('editingId').value=x.id;raceCount=Math.max(12,x.odds.length);renderRaceInputs(x.odds);window.scrollTo({top:0,behavior:'smooth'});}
 function deleteMeeting(id){if(!confirm('Delete this saved meeting?'))return;storeMeetings(loadMeetings().filter(x=>x.id!==id));if($('editingId').value===id)$('editingId').value='';renderSaved();}
-$('meetingDate').value=todayLocal();renderRaceInputs();renderSaved();updateRows();
+$('meetingDate').value=todayLocal();renderRaceInputs();renderSaved();renderVenueRankings();updateRows();
 </script>
 </body>
 </html>
